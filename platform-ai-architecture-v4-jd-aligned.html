@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Platform Architecture v4</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d1d1f; --muted: #5b6170; --line: #d5d9e0; --card: #f7f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101216; --fg: #e8e9ec; --muted: #9aa1ad; --line: #2c313b; --card: #171a21;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101216; --fg: #e8e9ec; --muted: #9aa1ad; --line: #2c313b; --card: #171a21;
+  }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 32px 0 8px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  svg { width: 100%; height: auto; display: block; }
+  pre {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .wrap { overflow-x: auto; }
+  .note { color: var(--muted); font-size: 13px; }
+  ul { padding-left: 20px; margin: 6px 0; }
+  li { margin: 4px 0; }
+  /* SVG tokens */
+  .b { fill: var(--card); stroke: var(--line); }
+  .lb { font: 700 11px system-ui, sans-serif; fill: var(--muted); letter-spacing: 0.04em; }
+  .s { fill: #e7efff; stroke: #2f5fb3; stroke-width: 1.5; }
+  .p { fill: #fff4df; stroke: #c27c0e; stroke-width: 1.5; }
+  .n { fill: #e3f7f1; stroke: #1a8a6a; stroke-width: 1.5; }
+  .d { fill: var(--bg); stroke: #7a7a7a; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .t { font: 11.5px system-ui, sans-serif; fill: #1d1d1f; text-anchor: middle; }
+  .k { font: 12px system-ui, sans-serif; fill: var(--fg); }
+  .c { font: 600 12px system-ui, sans-serif; fill: var(--fg); text-anchor: middle; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .s { fill: #1d2b47; stroke: #5b8be0; }
+    :root:not([data-theme="light"]) .p { fill: #3a2c12; stroke: #e0a030; }
+    :root:not([data-theme="light"]) .n { fill: #12342b; stroke: #3cc09a; }
+    :root:not([data-theme="light"]) .t { fill: #f0f0f0; }
+  }
+  :root[data-theme="dark"] .s { fill: #1d2b47; stroke: #5b8be0; }
+  :root[data-theme="dark"] .p { fill: #3a2c12; stroke: #e0a030; }
+  :root[data-theme="dark"] .n { fill: #12342b; stroke: #3cc09a; }
+  :root[data-theme="dark"] .t { fill: #f0f0f0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI platform architecture (v4, aligned to AI Platform Engineer roles)</h1>
+  <p class="sub">Version 4 reorganizes the platform around how the four pasted job descriptions describe the work: a multi-provider LLM and MCP gateway, governed agent runtimes, self-service onboarding, release gates, and production operations. The four planes are the experience layer, the gateway and agent layer, the agents, safety and knowledge layer, and the evaluation and operations layer. Governance sits underneath all of them.</p>
+
+  <h2>Layered architecture</h2>
+  <div class="card">
+    <svg viewBox="0 0 1000 836" role="img" aria-label="Version 4 AI platform architecture organized in planes">
+      <!-- legend -->
+      <rect class="s" x="20" y="12" width="30" height="14" rx="3"/>
+      <text class="k" x="58" y="23">Core platform service</text>
+      <rect class="p" x="230" y="12" width="30" height="14" rx="3"/>
+      <text class="k" x="268" y="23">Driven by JD requirements</text>
+      <rect class="n" x="470" y="12" width="30" height="14" rx="3"/>
+      <text class="k" x="508" y="23">Operations and governance</text>
+      <rect class="d" x="700" y="12" width="30" height="14" rx="3"/>
+      <text class="k" x="738" y="23">Optional</text>
+
+      <!-- Plane A: Experience (T=50) -->
+      <rect class="b" x="20" y="50" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="68">EXPERIENCE</text>
+      <rect class="p" x="30" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="96">Developer portal</text><text class="t" x="105" y="110">self-service onboard.</text><text class="t" x="105" y="124">templates · connectors</text>
+      <rect class="p" x="188" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="96">Python SDK</text><text class="t" x="263" y="110">streaming SSE + WS</text><text class="t" x="263" y="124">typed, versioned API</text>
+      <rect class="p" x="346" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="96">Use-case registry</text><text class="t" x="421" y="110">owner · tier · status</text><text class="t" x="421" y="124">lifecycle tracking</text>
+      <rect class="p" x="504" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="96">Prompt studio</text><text class="t" x="579" y="110">versioned prompts</text><text class="t" x="579" y="124">review + rollback</text>
+      <rect class="s" x="662" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="96">Client apps</text><text class="t" x="737" y="110">chat · Slack · API</text><text class="t" x="737" y="124">internal + customer</text>
+      <rect class="n" x="820" y="76" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="96">Adoption dashboards</text><text class="t" x="895" y="110">usage · cost · quality</text><text class="t" x="895" y="124">per business unit</text>
+
+      <!-- Plane B: Gateway & agents (T=160) -->
+      <rect class="b" x="20" y="160" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="178">GATEWAY &amp; AGENTS</text>
+      <rect class="s" x="30" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="206">LLM gateway</text><text class="t" x="105" y="220">FastAPI · async</text><text class="t" x="105" y="234">streaming responses</text>
+      <rect class="p" x="188" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="206">SSO + entitlements</text><text class="t" x="263" y="220">Okta · Entra ID</text><text class="t" x="263" y="234">per-group model access</text>
+      <rect class="p" x="346" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="206">Virtual keys</text><text class="t" x="421" y="220">rate limits, spend caps</text><text class="t" x="421" y="234">per team, per app</text>
+      <rect class="p" x="504" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="206">Routing + fallback</text><text class="t" x="579" y="220">Bedrock · Foundry</text><text class="t" x="579" y="234">OpenAI · Anthropic</text>
+      <rect class="p" x="662" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="206">Cache + budgets</text><text class="t" x="737" y="220">response caching</text><text class="t" x="737" y="234">token budgets</text>
+      <rect class="p" x="820" y="186" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="206">MCP gateway</text><text class="t" x="895" y="220">discovery · permissions</text><text class="t" x="895" y="234">audit logs</text>
+
+      <!-- Plane C: Agents, safety & knowledge (T=270) -->
+      <rect class="b" x="20" y="270" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="288">AGENTS, SAFETY &amp; KNOWLEDGE</text>
+      <rect class="s" x="30" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="316">Agent runtime</text><text class="t" x="105" y="330">LangGraph · stateful</text><text class="t" x="105" y="344">HITL + tool policy</text>
+      <rect class="n" x="188" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="316">Sandbox</text><text class="t" x="263" y="330">no egress · time cap</text><text class="t" x="263" y="344">runs generated code</text>
+      <rect class="p" x="346" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="316">Guardrails</text><text class="t" x="421" y="330">prompt injection · PII</text><text class="t" x="421" y="344">in + out, fail closed</text>
+      <rect class="p" x="504" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="316">DLP + PHI controls</text><text class="t" x="579" y="330">redact · tokenize</text><text class="t" x="579" y="344">healthcare-ready</text>
+      <rect class="s" x="662" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="316">RAG + vector DB</text><text class="t" x="737" y="330">pgvector or Chroma</text><text class="t" x="737" y="344">hybrid + rerank</text>
+      <rect class="p" x="820" y="296" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="316">MCP servers</text><text class="t" x="895" y="330">SAP · ServiceNow</text><text class="t" x="895" y="344">Databricks · APIs</text>
+
+      <!-- Plane D: Evaluation & operations (T=380) -->
+      <rect class="b" x="20" y="380" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="398">EVALUATION &amp; OPERATIONS</text>
+      <rect class="p" x="30" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="426">Eval harness in CI</text><text class="t" x="105" y="440">latency · accuracy</text><text class="t" x="105" y="454">guardrail pass rate</text>
+      <rect class="p" x="188" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="426">Release gates</text><text class="t" x="263" y="440">canary · auto-rollback</text><text class="t" x="263" y="454">multi-env promotion</text>
+      <rect class="n" x="346" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="426">Model + prompt reg.</text><text class="t" x="421" y="440">versions · owners</text><text class="t" x="421" y="454">approved models</text>
+      <rect class="n" x="504" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="426">OpenTelemetry</text><text class="t" x="579" y="440">traces across hops</text><text class="t" x="579" y="454">Prometheus · Grafana</text>
+      <rect class="n" x="662" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="426">SLOs + budgets</text><text class="t" x="737" y="440">burn-rate alerts</text><text class="t" x="737" y="454">on-call runbooks</text>
+      <rect class="p" x="820" y="406" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="426">IaC + CI/CD</text><text class="t" x="895" y="440">Terraform · GitHub</text><text class="t" x="895" y="454">Argo CD (GitOps)</text>
+
+      <!-- Plane E: Governance & compliance (T=490) -->
+      <rect class="b" x="20" y="490" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="508">GOVERNANCE &amp; COMPLIANCE</text>
+      <rect class="n" x="30" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="536">Risk tiering</text><text class="t" x="105" y="550">ISO 42001 · NIST</text><text class="t" x="105" y="564">EU AI Act class</text>
+      <rect class="n" x="188" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="536">DPIA + model cards</text><text class="t" x="263" y="550">per use case</text><text class="t" x="263" y="564">approved before launch</text>
+      <rect class="n" x="346" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="536">Audit evidence</text><text class="t" x="421" y="550">immutable store</text><text class="t" x="421" y="564">tool calls · decisions</text>
+      <rect class="n" x="504" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="536">Secrets + KMS</text><text class="t" x="579" y="550">Vault · cloud KMS</text><text class="t" x="579" y="564">rotated keys</text>
+      <rect class="n" x="662" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="536">Retention + hold</text><text class="t" x="737" y="550">legal hold, deletion</text><text class="t" x="737" y="564">tenant exit rules</text>
+      <rect class="n" x="820" y="516" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="536">Sensitive data</text><text class="t" x="895" y="550">HIPAA-ready (PHI)</text><text class="t" x="895" y="564">residency, access</text>
+
+      <!-- Lifecycle strip -->
+      <text class="lb" x="20" y="622">LIFECYCLE</text>
+      <rect class="b" x="30" y="628" width="124" height="34" rx="6"/><text class="c" x="92" y="649">Idea</text>
+      <rect class="b" x="164" y="628" width="124" height="34" rx="6"/><text class="c" x="226" y="649">Register</text>
+      <rect class="b" x="298" y="628" width="124" height="34" rx="6"/><text class="c" x="360" y="649">Build</text>
+      <rect class="b" x="432" y="628" width="124" height="34" rx="6"/><text class="c" x="494" y="649">Evaluate</text>
+      <rect class="b" x="566" y="628" width="124" height="34" rx="6"/><text class="c" x="628" y="649">Deploy</text>
+      <rect class="b" x="700" y="628" width="124" height="34" rx="6"/><text class="c" x="762" y="649">Monitor</text>
+      <rect class="b" x="834" y="628" width="124" height="34" rx="6"/><text class="c" x="896" y="649">Retire</text>
+
+      <!-- Tenancy overlay -->
+      <rect class="d" x="20" y="672" width="960" height="34" rx="8"/>
+      <text class="k" x="500" y="694" text-anchor="middle">Tenancy overlay on every plane: policy packs · quotas and spend caps · data class and keys · shared or dedicated capacity</text>
+
+      <!-- Optional plane F: Training (T=724) -->
+      <rect class="d" x="20" y="724" width="960" height="98" rx="10"/>
+      <text class="lb" x="34" y="742">TRAINING (OPTIONAL)</text>
+      <rect class="d" x="30" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="105" y="770">Dataset versioning</text><text class="t" x="105" y="784">golden + training sets</text><text class="t" x="105" y="798">lineage, licenses</text>
+      <rect class="d" x="188" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="263" y="770">LoRA / QLoRA jobs</text><text class="t" x="263" y="784">Kubernetes Jobs</text><text class="t" x="263" y="798">GPU quota per team</text>
+      <rect class="d" x="346" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="421" y="770">GPU scheduling</text><text class="t" x="421" y="784">time-slice or MIG</text><text class="t" x="421" y="798">priority classes</text>
+      <rect class="d" x="504" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="579" y="770">Experiment tracking</text><text class="t" x="579" y="784">MLflow runs</text><text class="t" x="579" y="798">metrics + artifacts</text>
+      <rect class="d" x="662" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="737" y="770">Promotion to registry</text><text class="t" x="737" y="784">eval gate required</text><text class="t" x="737" y="798">owner sign-off</text>
+      <rect class="d" x="820" y="750" width="150" height="62" rx="8"/>
+      <text class="t" x="895" y="770">Serving handoff</text><text class="t" x="895" y="784">KServe / vLLM</text><text class="t" x="895" y="798">canary via release gates</text>
+    </svg>
+    <p class="note">Requests flow down the first two planes. The remaining planes build, check, and run the services they depend on. Secrets come from Vault or cloud KMS and are never stored in code or prompts.</p>
+  </div>
+
+  <h2>What changed from v3</h2>
+  <div class="wrap">
+  <table>
+    <thead><tr><th>Change</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Reorganized into four planes plus governance, with a lifecycle strip and a tenancy overlay</td><td>The job descriptions describe platform work in these terms, and the diagram now reads as a flow rather than a list of bands.</td></tr>
+      <tr><td>LLM gateway expanded to multi-provider routing, per-group SSO entitlements, virtual keys, spend caps, and caching</td><td>All four job descriptions name these directly. Routing and fallback are shown as separate, visible steps.</td></tr>
+      <tr><td>MCP gateway and MCP servers made explicit</td><td>Indicium asks for an MCP gateway with discovery, permissions, and audit, and for connectors to enterprise systems.</td></tr>
+      <tr><td>Agent runtime paired with a sandbox and HITL tool policy</td><td>Alpaca asks for execution patterns, isolation boundaries, and safety standards for agents with real tool access.</td></tr>
+      <tr><td>Self-service developer portal, SDK, and use-case registry added</td><td>Alpaca asks for self-service onboarding and reusable infrastructure. Preply asks for developer-facing APIs and SDKs.</td></tr>
+      <tr><td>Release gates, multi-environment promotion, and rollback made explicit</td><td>Indicium asks for release gates and rollback. The eval harness gates releases.</td></tr>
+      <tr><td>Prompt studio and a model and prompt registry</td><td>Preply asks the platform to own the model and prompt lifecycle.</td></tr>
+      <tr><td>Training added as an optional plane (dashed), outside the main request path</td><td>None of the four job descriptions asks for training, so it stays optional. The plane shows where LoRA and QLoRA jobs would fit if a role needs them.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Job description alignment</h2>
+  <p class="sub">Each row maps one requirement from the four pasted job descriptions to a component in v4. JD 1 is Indicium, JD 2 is Alpaca, JD 3 is Preply, and JD 4 is Lyra Health.</p>
+  <div class="wrap">
+  <table>
+    <thead><tr><th>Requirement</th><th>Where in v4</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Multi-provider routing (Bedrock, Azure AI Foundry, direct APIs)</td><td>Routing + fallback</td><td>JD 1, JD 3</td></tr>
+      <tr><td>SSO (Okta, Entra ID) and per-group model entitlements</td><td>SSO + entitlements</td><td>JD 1</td></tr>
+      <tr><td>Virtual keys, rate limits, and spend caps</td><td>Virtual keys, Cache + budgets</td><td>JD 1, JD 3</td></tr>
+      <tr><td>Cost attribution across business units</td><td>Virtual keys (per team), Adoption dashboards</td><td>JD 1</td></tr>
+      <tr><td>Response caching and token budgeting</td><td>Cache + budgets</td><td>JD 3</td></tr>
+      <tr><td>Resilient fallback across model vendors</td><td>Routing + fallback</td><td>JD 3</td></tr>
+      <tr><td>MCP gateway with tool discovery, permissions, and audit logs</td><td>MCP gateway</td><td>JD 1</td></tr>
+      <tr><td>Connectors to enterprise systems (SAP, ServiceNow, Databricks, internal APIs)</td><td>MCP servers</td><td>JD 1</td></tr>
+      <tr><td>Agent runtime with guardrails, isolation, and execution patterns</td><td>Agent runtime, Sandbox, Guardrails</td><td>JD 1, JD 2</td></tr>
+      <tr><td>Automated evaluations gating releases</td><td>Eval harness in CI, Release gates</td><td>JD 1, JD 3</td></tr>
+      <tr><td>Model and prompt lifecycle ownership</td><td>Prompt studio, Model + prompt reg.</td><td>JD 3</td></tr>
+      <tr><td>Multi-environment CI/CD with release gates and rollback</td><td>Release gates, IaC + CI/CD</td><td>JD 1</td></tr>
+      <tr><td>IaC for all infrastructure</td><td>IaC + CI/CD</td><td>JD 1</td></tr>
+      <tr><td>SLOs, OpenTelemetry tracing, and dashboards for adoption, cost, and quality</td><td>SLOs + budgets, OpenTelemetry, Adoption dashboards</td><td>JD 1</td></tr>
+      <tr><td>Self-service onboarding, connectors, and reusable infrastructure</td><td>Developer portal, Use-case registry</td><td>JD 2</td></tr>
+      <tr><td>Developer-facing APIs and SDKs</td><td>Python SDK, typed versioned API</td><td>JD 3</td></tr>
+      <tr><td>Streaming responses (SSE or WebSockets) on async Python services</td><td>LLM gateway, Python SDK</td><td>JD 4</td></tr>
+      <tr><td>RAG pipelines and vector databases</td><td>RAG + vector DB</td><td>JD 4</td></tr>
+      <tr><td>Sensitive-data security in a regulated setting</td><td>DLP + PHI controls, Sensitive data, Secrets + KMS</td><td>JD 4</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Request path (v4)</h2>
+<pre>Client app (SSO token from Okta or Entra ID)
+  → LLM gateway: virtual key → entitlement check (per group) → rate limit → spend cap
+  → cache lookup (tenant-scoped) → on miss:
+  → Guardrails (in): prompt injection, PII, DLP / PHI controls (fail closed)
+  → Routing: primary provider (Bedrock or Foundry) → fallback on circuit open
+  → Model response, streamed over SSE
+  → Guardrails (out): output checks, redaction
+  → Client
+
+Agent path (when the request needs tools):
+  Agent runtime (LangGraph) → MCP gateway (discovery, permission check, audit)
+    → MCP server (SAP, ServiceNow, Databricks, internal APIs)
+    → Sandbox for any generated code (no egress, time cap)
+    → HITL approval for writes
+
+Every hop: trace ID (OpenTelemetry), tenant cost tag, audit event.
+After the response: eval sample → quality and cost dashboards → release gate for the next change.</pre>
+
+  <h2>Option 1: vector store</h2>
+  <p class="sub">The RAG box accepts either store behind the same retrieval interface, so the choice is a configuration change.</p>
+  <div class="wrap">
+  <table>
+    <thead><tr><th>Option</th><th>Strengths</th><th>Trade-offs</th><th>Best fit</th></tr></thead>
+    <tbody>
+      <tr><td><strong>pgvector</strong> (PostgreSQL extension)</td><td>Reuses the PostgreSQL already used for durable state, so backup, restore, IAM, and audit are shared. Vector search is combined with SQL filters for access control. HNSW indexes handle large corpora.</td><td>Needs tuning as the corpus grows. You must run PostgreSQL in a highly available setup and size it for the vector workload.</td><td>Production, especially where PostgreSQL is already a standard.</td></tr>
+      <tr><td><strong>ChromaDB</strong></td><td>Quick to run locally. Matches the course lab stack. Fast to prototype.</td><td>Fewer enterprise features out of the box. HA, backup, and access control need extra engineering, and ACL filtering must be done in the application.</td><td>Development, prototypes, and the capstone lab.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note"><strong>Recommendation:</strong> use pgvector in production and ChromaDB in development. Keep both behind the retrieval interface so the same tests run against each.</p>
+
+  <h2>Option 2: optional training plane</h2>
+  <p class="sub">The course notes say to try prompt engineering and RAG first, and fine-tune only after evaluations show a quality ceiling. The plane follows that rule.</p>
+  <div class="wrap">
+  <table>
+    <thead><tr><th>Option</th><th>When to include it</th><th>What it adds</th><th>Cost to the platform</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Include</strong> (optional plane)</td><td>A specific use case has plateaued on prompting and RAG, and the eval harness shows the gap.</td><td>LoRA for adaptation when GPU memory allows, QLoRA when it does not. Dataset versioning, GPU scheduling, experiment tracking, and promotion through the same release gates.</td><td>GPU capacity, training governance, and a second release path to maintain.</td></tr>
+      <tr><td><strong>Exclude</strong></td><td>All four pasted roles are about gateways, agents, and operations, and none asks for training.</td><td>Nothing. The platform stays focused on the request path.</td><td>None. Add the plane later if a use case needs it.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note"><strong>Recommendation:</strong> keep the plane off by default. Turn it on for one use case at a time, after its evals show the ceiling.</p>
+
+  <h2>Open decisions and honest notes</h2>
+  <ul>
+    <li><strong>The job descriptions are summaries</strong> pasted into this conversation. I mapped the requirements they state. I did not verify them against the original postings.</li>
+    <li><strong>Healthcare requirements:</strong> the Lyra role is in a regulated healthcare setting. The DLP, PHI, and sensitive-data boxes show where HIPAA controls belong, but they are not a compliance assessment.</li>
+    <li><strong>Portfolio project:</strong> the pasted text proposes a flagship project built on this architecture. I have only updated the architecture. I have not created a repository or started any code.</li>
+  </ul>
+</main>
+</body>
+</html>
